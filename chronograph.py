@@ -12,11 +12,18 @@ from xml.sax.saxutils import escape
 
 # 「[Opus 5.5] The page's own background shows through: nothing here paints one.」
 TEXT, DIM, GRID = '#e5e5e5', '#a3a3a3', '#404040'
-BAND, BANDTEXT = 'rgba(251,191,36,0.13)', '#fbbf24'
+BAND, BANDTEXT = '251,191,36', '#fbbf24'
+# "very short can be drawn brighter as it get's more granular and to line lenght"
+SHADE, BRIGHTEST, SHORT = 0.13, 0.6, 0.1
 BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4']
 
 W, LEFT, RIGHT, TOP, PANEL, GAP, BOTTOM = 940, 160, 20, 52, 62, 26, 44
 SCALES = (10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000)
+
+
+def shade(part):
+    """How bright a band is that covers `part` of the line: brighter the shorter it is than SHORT."""
+    return min(BRIGHTEST, SHADE * max(1, (SHORT / part) ** 0.5))
 
 
 def nice(v):
@@ -81,7 +88,7 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
             colours[s] = next(spare, TEXT)
     top = nice(max([max(c.values(), default=0) for c in data.values()] + [1]))
     H = TOP + len(names) * (PANEL + GAP) + BOTTOM
-    bottom = TOP + len(names) * (PANEL + GAP) - GAP
+    bottom = TOP + len(names) * (PANEL + GAP) - GAP if names else TOP
     out = [f"<text x='{LEFT}' y='20' font-size='15' font-family='sans-serif' font-weight='bold' fill='{TEXT}'>{escape(title)}</text>"]
     if not bins:
         out.append(f"<text x='{LEFT}' y='36' font-size='12' font-family='sans-serif' fill='{DIM}'>each panel: {escape(unit)}, no bin has finished yet</text>")
@@ -91,7 +98,7 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
     for a, b, label in bands:
         a, b = max(a, t0), min(b, t1)
         if a < b:
-            out.append(f"<rect x='{X(a):.1f}' y='{TOP}' width='{X(b) - X(a):.1f}' height='{bottom - TOP}' fill='{BAND}'/>")
+            out.append(f"<rect x='{X(a):.1f}' y='{TOP}' width='{max(X(b) - X(a), 2):.1f}' height='{bottom - TOP}' fill='rgba({BAND},{shade((b - a) / (t1 - t0)):.2f})'/>")
             half = 3.2 * len(label)
             x = min(max((X(a) + X(b)) / 2, LEFT + half), W - RIGHT - half)
             out.append(f"<text x='{x:.1f}' y='{bottom + 32}' font-size='11' font-family='sans-serif' fill='{BANDTEXT}' text-anchor='middle'>{escape(label)}</text>")
