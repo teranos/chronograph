@@ -1,5 +1,8 @@
 import datetime as dt
+import os
+import time
 import unittest
+from xml.dom import minidom
 
 import chronograph
 
@@ -50,6 +53,53 @@ class Chart(unittest.TestCase):
     def test_labels_fall_within_the_window(self):
         labels = chronograph.every(2, '%H:%M')(T0 + 1800, T0 + 5 * HOUR)
         self.assertEqual([l for _, l in labels], ['02:00', '04:00'])
+
+    def test_text_is_escaped(self):
+        svg = draw(title='R&D <now>', bands=[(T0 + HOUR, T0 + 2 * HOUR, 'Q & K')], marks={'a': (T0 + HOUR, '<from>')})
+        minidom.parseString(svg)
+        self.assertIn('R&amp;D &lt;now&gt;', svg)
+
+    def test_a_window_with_no_finished_bin_says_so(self):
+        svg = draw(t0=T0 + 60, t1=T0 + 1800)
+        minidom.parseString(svg)
+        self.assertIn('no bin has finished yet', svg)
+        self.assertNotIn('<polyline', svg)
+
+
+class LocalClock(unittest.TestCase):
+    def setUp(self):
+        self.tz = os.environ.get('TZ')
+
+    def tearDown(self):
+        if self.tz is None:
+            os.environ.pop('TZ', None)
+        else:
+            os.environ['TZ'] = self.tz
+        time.tzset()
+
+    def zone(self, name):
+        os.environ['TZ'] = name
+        time.tzset()
+
+    def test_a_day_starts_at_local_midnight(self):
+        for name in ('UTC', 'Europe/Amsterdam', 'Asia/Kolkata', 'America/St_Johns'):
+            self.zone(name)
+            t0 = dt.datetime(2026, 12, 20, 15, 0).timestamp()
+            got = [dt.datetime.fromtimestamp(t) for t in chronograph.starts(t0, t0 + 3 * 86400, 86400)]
+            self.assertEqual([(d.day, d.hour, d.minute) for d in got], [(20, 0, 0), (21, 0, 0), (22, 0, 0), (23, 0, 0)], name)
+
+    def test_a_day_across_a_clock_change_is_its_own_length(self):
+        self.zone('Europe/Amsterdam')
+        got = chronograph.starts(dt.datetime(2026, 10, 24).timestamp(), dt.datetime(2026, 10, 28).timestamp(), 86400)
+        self.assertEqual([round((b - a) / HOUR) for a, b in zip(got, got[1:])], [24, 25, 24])
+        got = chronograph.starts(dt.datetime(2026, 3, 28).timestamp(), dt.datetime(2026, 4, 1).timestamp(), 86400)
+        self.assertEqual([round((b - a) / HOUR) for a, b in zip(got, got[1:])], [24, 23, 24])
+
+    def test_an_hour_starts_on_the_local_hour(self):
+        self.zone('Asia/Kolkata')
+        t0 = dt.datetime(2026, 12, 21, 0, 0).timestamp()
+        got = [dt.datetime.fromtimestamp(t) for t in chronograph.starts(t0 + 60, t0 + 3 * HOUR, HOUR)]
+        self.assertEqual([(d.hour, d.minute) for d in got], [(0, 0), (1, 0), (2, 0)])
 
 
 if __name__ == '__main__':
