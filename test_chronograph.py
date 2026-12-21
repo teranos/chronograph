@@ -65,6 +65,20 @@ class Chart(unittest.TestCase):
         self.assertIn('no bin has finished yet', svg)
         self.assertNotIn('<polyline', svg)
 
+    def test_a_short_band_is_brighter(self):
+        def fill(a, b):
+            return draw(bands=[(a, b, 'x')]).split("<rect")[1].split("fill='")[1].split("'")[0]
+        long, short, shortest = fill(T0, T0 + 3 * HOUR), fill(T0 + HOUR, T0 + HOUR + 600), fill(T0 + HOUR, T0 + HOUR + 10)
+        self.assertEqual(long, 'rgba(251,191,36,0.13)')
+        alpha = lambda f: float(f.rsplit(',', 1)[1].rstrip(')'))
+        self.assertLess(alpha(long), alpha(short))
+        self.assertLess(alpha(short), alpha(shortest))
+        self.assertEqual(alpha(shortest), chronograph.BRIGHTEST)
+
+    def test_a_band_with_no_panels_has_no_negative_height(self):
+        svg = draw(events=[], bands=[(T0 + HOUR, T0 + 2 * HOUR, 'down')])
+        self.assertNotIn("height='-", svg)
+
 
 class LocalClock(unittest.TestCase):
     def setUp(self):
