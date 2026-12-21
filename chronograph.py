@@ -8,7 +8,7 @@
 import collections
 import datetime as dt
 
-# The page's own background shows through: nothing here paints one.
+# 「[Opus 5.5] The page's own background shows through: nothing here paints one.」
 TEXT, DIM, GRID = '#e5e5e5', '#a3a3a3', '#404040'
 BAND, BANDTEXT = 'rgba(251,191,36,0.13)', '#fbbf24'
 BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4']
