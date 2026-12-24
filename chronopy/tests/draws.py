@@ -35,7 +35,7 @@ width, height = struct.unpack('>II', body[16:24])
 assert width == 1200, width
 print(f'a chart was drawn: {width} by {height}, {len(body)} bytes')
 
-# A band whose colour is a number is coloured on the run, and the picture holds both ends of it.
+# 「[Fable 5.2] A band whose colour is a number is coloured on the run, and the picture holds both ends of it.」
 import io
 from PIL import Image
 seen = [colour for _, colour in Image.open(io.BytesIO(body)).convert('RGB').getcolors(maxcolors=1 << 24)]
