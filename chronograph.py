@@ -18,7 +18,7 @@ SHADE, BRIGHTEST, SHORT = 0.13, 0.6, 0.1
 BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4']
 
 W, LEFT, RIGHT, TOP, PANEL, GAP, BOTTOM = 940, 160, 20, 52, 62, 26, 44
-# The room a row of the legend takes under the time labels, and how many steps a colour that runs from one to another is drawn in.
+# 「[Fable 5.2] The room a row of the legend takes under the time labels, and how many steps a colour that runs from one to another is drawn in.」
 LEGEND, RUN = 16, 30
 SCALES = (10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000)
 
@@ -114,7 +114,7 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
         placed.append((group, said, most, high, y))
         y += high + GAP
     bottom = y - GAP if placed else TOP
-    # The legend's entries in rows: one that would pass the right edge starts the next row.
+    # 「[Fable 5.2] The legend's entries in rows: one that would pass the right edge starts the next row.」
     wide = lambda words: 6.4 * len(words)
     room = lambda entry: 20 + wide(entry[1]) if len(entry) == 2 else wide(entry[1]) + 8 + wide(entry[2]) + 4 + 3 * RUN + 4 + wide(entry[3])
     spots, x, row = [], LEFT, 0
@@ -123,7 +123,7 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
             x, row = LEFT, row + 1
         spots.append((entry, x, row))
         x += room(entry) + 22
-    # It stands under the time labels, in the room every drawing has there; rows past that room add their own.
+    # 「[Fable 5.2] It stands under the time labels, in the room every drawing has there; rows past that room add their own.」
     H = max(y + BOTTOM, bottom + 42 + LEGEND * row + 12) if legend else y + BOTTOM
     out = [f"<text x='{LEFT}' y='20' font-size='15' font-family='sans-serif' font-weight='bold' fill='{TEXT}'>{escape(title)}</text>"]
     if not bins:
