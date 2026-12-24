@@ -34,7 +34,7 @@
 
         # 「[Fable 5.2] The version. Compiled in, reported by the running plugin, and the」
         # 「[Fable 5.2] name the workflow's artifact is published under.」
-        chronopyVersion = "0.1.0";
+        chronopyVersion = "0.1.1";
 
         # 「[Fable 5.2] chronograph as this repository holds it, and the fonts png() writes」
         # 「[Fable 5.2] with beside it: a picture carries its own letters.」

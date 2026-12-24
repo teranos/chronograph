@@ -103,7 +103,10 @@ while IFS= read -r so; do
     while IFS= read -r entry; do
         case "$entry" in '$ORIGIN'*) own="${own:+$own:}$entry" ;; esac
     done < <(patchelf --print-rpath "$so" | tr ':' '\n')
-    patchelf --set-rpath "${own:+$own:}"'$ORIGIN:$ORIGIN/../../../../lib' "$so"
+    # Where the packed libraries are from where this module sits: an extension
+    # of the standard library and one of a package are not equally deep.
+    packed=$(realpath --relative-to="$(dirname "$so")" "$OUT/lib")
+    patchelf --set-rpath "${own:+$own:}"'$ORIGIN:$ORIGIN/'"$packed" "$so"
     ext=$((ext + 1))
 done < <(find "$OUT/python" -name '*.so' -type f)
 if [ "$ext" -eq 0 ]; then
