@@ -10,6 +10,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      # png() is painted with Pillow, in the DejaVu fonts the runner carries.
+      # 「[Fable 5.2] png() is painted with Pillow, in the DejaVu fonts the runner carries.」
       - run: pip install pillow
       - run: python -m unittest -v
