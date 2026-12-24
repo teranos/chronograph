@@ -128,7 +128,7 @@ class Chart(unittest.TestCase):
         self.assertIn("fill='rgb(250,204,21)'", svg)
         self.assertIn("fill='rgb(168,85,247)'", svg)
         self.assertIn("fill='rgb(239,68,68)'", svg)
-        # It stands under the time labels, in the room a drawing has there.
+        # 「[Fable 5.2] It stands under the time labels, in the room a drawing has there.」
         height = lambda s: int(s.split("height='")[1].split("'")[0])
         self.assertEqual(height(svg), height(draw()))
 
