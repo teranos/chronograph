@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Fail when the archive is larger than the node can take, and say what in the
-# tree is largest.
+# 「[Fable 5.2] Fail when the archive is larger than the node can take, and say what in the」
+# 「[Fable 5.2] tree is largest.」
 #
-# usage: size.sh <archive> <tree> <max bytes>
+# 「[Fable 5.2] usage: size.sh <archive> <tree> <max bytes>」
 #
-# The node downloads a plugin's artifact within its GitHub client's 30 s and
-# holds it whole in memory to unzip it (QNTX server/plugin_artifacts.go).
-# From otaripy's (teranos/otari-qntx otaripy/ci/size.sh at 9615d21), which
-# measured about 6.9 MB/s on q and holds itself under 150,000,000 bytes.
+# 「[Fable 5.2] The node downloads a plugin's artifact within its GitHub client's 30 s and」
+# 「[Fable 5.2] holds it whole in memory to unzip it (QNTX server/plugin_artifacts.go).」
+# 「[Fable 5.2] From otaripy's (teranos/otari-qntx otaripy/ci/size.sh at 9615d21), which」
+# 「[Fable 5.2] measured about 6.9 MB/s on q and holds itself under 150,000,000 bytes.」
 
 set -euo pipefail
 
