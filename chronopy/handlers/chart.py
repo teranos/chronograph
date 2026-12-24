@@ -1,5 +1,5 @@
-# The handler chronopy serves, carried by the build beside the plugin's
-# binary. pyre reads @route off it at Initialize.
+# 「[Fable 5.2] The handler chronopy serves, carried by the build beside the plugin's」
+# 「[Fable 5.2] binary. pyre reads @route off it at Initialize.」
 import json
 import os
 
