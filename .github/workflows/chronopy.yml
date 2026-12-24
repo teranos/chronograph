@@ -1,0 +1,127 @@
+name: chronopy
+
+# The chronopy plugin, built and packed for a node. QNTX installs a plugin
+# from a successful workflow run's artifact in the repository and branch its
+# record names (QNTX server/plugin_artifacts.go), so every successful run
+# uploads the archive and its .sha256 as one artifact named after the archive,
+# which is the name the node matches.
+#
+# The steps are otaripy's (teranos/otari-qntx .github/workflows/otaripy.yml at
+# 9615d21) with the names made chronopy's.
+
+on:
+  push:
+    # The branch a record's tree URL names is the branch whose successful runs
+    # the node installs from.
+    branches:
+      - main
+      - the-weekly-mail-is-drawn-with-it
+    paths:
+      - chronopy/**
+      - chronograph.py
+      - .github/workflows/chronopy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Debian 13 (trixie), what q runs. Pinned by digest so the check that the
+  # tree runs there cannot drift.
+  VERIFY_IMAGE: debian@sha256:020c0d20b9880058cbe785a9db107156c3c75c2ac944a6aa7ab59f2add76a7bd
+
+jobs:
+  linux-amd64:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chronopy
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: cachix/install-nix-action@v30
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+
+      - name: The handler draws
+        run: nix build .#checks.x86_64-linux.draws --show-trace -L
+
+      - name: Build plugin
+        run: nix build .#chronopy --show-trace -L
+
+      # Asked of the built derivation, so it is the version in the artifact
+      # and not a second copy of it.
+      - name: Resolve version
+        id: version
+        run: |
+          VERSION="$(nix eval --raw .#chronopy.version)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        id: package
+        run: |
+          ARTIFACT="qntx-chronopy-plugin-${{ steps.version.outputs.version }}-linux-amd64.tar.gz"
+          PYENV="$(nix build .#python --no-link --print-out-paths)"
+          PATH="$(nix build nixpkgs#patchelf --no-link --print-out-paths)/bin:$PATH" \
+            ci/package.sh result "$PYENV" release
+          tar -czf "$ARTIFACT" -C release qntx-chronopy-plugin qntx-chronopy-plugin.bin lib/ python/ handlers/
+          sha256sum "$ARTIFACT" > "$ARTIFACT.sha256"
+          echo "artifact=$ARTIFACT" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the archive carries its handler
+        run: |
+          tar -tzf "${{ steps.package.outputs.artifact }}" | grep -q -x -F 'handlers/chart.py' || {
+            echo "the archive has no handlers/chart.py beside the binary" >&2
+            exit 1
+          }
+
+      - name: Verify the archive is one the node can take
+        run: ci/size.sh "${{ steps.package.outputs.artifact }}" release 150000000
+
+      # An interpreter or a library path under /nix/store is one the box
+      # lacks: a launcher that execs one dies with 255 and says nothing.
+      - name: Verify no store paths remain
+        run: |
+          failed=0
+          for exe in release/qntx-chronopy-plugin.bin release/python/bin/*; do
+            [ -f "$exe" ] || continue
+            echo "== $exe"
+            readelf -l "$exe" | grep -F 'Requesting program interpreter' || true
+            if readelf -l "$exe" | grep -q -F '/nix/store' || readelf -d "$exe" | grep -q -F '/nix/store'; then
+              echo "$exe still names /nix/store as its interpreter or library path" >&2
+              failed=1
+            fi
+          done
+          if grep -q -F '/nix/store' release/qntx-chronopy-plugin; then
+            echo "the launcher names /nix/store" >&2
+            failed=1
+          fi
+          exit $failed
+
+      - name: Verify the tree asks for no glibc above the box's
+        run: ci/glibc.sh release 2.41
+
+      - name: Verify artifact runs on the target
+        run: |
+          rm -rf /tmp/verify && mkdir -p /tmp/verify
+          tar -xzf "${{ steps.package.outputs.artifact }}" -C /tmp/verify
+          docker run --rm -v /tmp/verify:/plugin:ro "$VERIFY_IMAGE" \
+            /plugin/qntx-chronopy-plugin --version
+
+          # What was cut from the tree is not what chronopy draws with: the
+          # handler's own check, on the packaged tree, on the target.
+          CHECK="$(nix build .#draws-files --no-link --print-out-paths)"
+          docker run --rm -v /tmp/verify:/plugin:ro -v "$CHECK":/check:ro "$VERIFY_IMAGE" sh -ec '
+            export PYTHONHOME=/plugin/python
+            export PYTHONPATH=/plugin/python/lib/python3.13:/plugin/python/lib/python3.13/site-packages
+            /plugin/python/bin/python3 /check/draws.py /plugin/handlers/chart.py
+          '
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          path: |
+            chronopy/${{ steps.package.outputs.artifact }}
+            chronopy/${{ steps.package.outputs.artifact }}.sha256
