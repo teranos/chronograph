@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Fail when any ELF in a tree asks for a GLIBC symbol version above the
-# target's C library, naming the file and the version it asks for.
+# 「[Fable 5.2] Fail when any ELF in a tree asks for a GLIBC symbol version above the」
+# 「[Fable 5.2] target's C library, naming the file and the version it asks for.」
 #
-# usage: glibc.sh <tree> <target glibc, e.g. 2.41> [readelf]
+# 「[Fable 5.2] usage: glibc.sh <tree> <target glibc, e.g. 2.41> [readelf]」
 #
-# The tree carries no C library of its own (package.sh leaves libc, libm, the
-# loader and the rest to the target), so every ELF in it runs on the target's.
-# From otaripy's (teranos/otari-qntx otaripy/ci/glibc.sh at 9615d21).
+# 「[Fable 5.2] The tree carries no C library of its own (package.sh leaves libc, libm, the」
+# 「[Fable 5.2] loader and the rest to the target), so every ELF in it runs on the target's.」
+# 「[Fable 5.2] From otaripy's (teranos/otari-qntx otaripy/ci/glibc.sh at 9615d21).」
 
 set -euo pipefail
 
@@ -14,12 +14,12 @@ TREE=${1:?usage: glibc.sh <tree> <target glibc> [readelf]}
 TARGET=${2:?usage: glibc.sh <tree> <target glibc> [readelf]}
 READELF=${3:-readelf}
 
-# Whether version $1 is above $2, both as N.N.
+# 「[Fable 5.2] Whether version $1 is above $2, both as N.N.」
 above() {
     [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n 1)" = "$1" ]
 }
 
-# Every word of readelf's version sections that begins GLIBC_, without it.
+# 「[Fable 5.2] Every word of readelf's version sections that begins GLIBC_, without it.」
 glibc_words() {
     awk '{
         for (i = 1; i <= NF; i++)
