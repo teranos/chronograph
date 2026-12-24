@@ -128,8 +128,25 @@ class Chart(unittest.TestCase):
         self.assertIn("fill='rgb(250,204,21)'", svg)
         self.assertIn("fill='rgb(168,85,247)'", svg)
         self.assertIn("fill='rgb(239,68,68)'", svg)
+        # It stands under the time labels, in the room a drawing has there.
         height = lambda s: int(s.split("height='")[1].split("'")[0])
-        self.assertEqual(height(svg), height(draw()) + chronograph.LEGEND)
+        self.assertEqual(height(svg), height(draw()))
+
+    def test_a_legend_longer_than_the_drawing_is_wide_goes_on_in_rows(self):
+        entries = [('239,68,68', 'downtime: half an hour with no reading')] * 6
+        svg = draw(legend=entries)
+        minidom.parseString(svg)
+        texts = [t for t in svg.split('<text ')[1:] if '>downtime: half an hour with no reading</text>' in t]
+        self.assertEqual(len(texts), 6)
+        at = lambda t, key: float(t.split(f"{key}='")[1].split("'")[0])
+        rows = sorted({at(t, 'y') for t in texts})
+        self.assertGreater(len(rows), 1)
+        self.assertEqual([b - a for a, b in zip(rows, rows[1:])], [chronograph.LEGEND] * (len(rows) - 1))
+        for t in texts:
+            self.assertLess(at(t, 'x') + 6.4 * len('downtime: half an hour with no reading'), chronograph.W - chronograph.RIGHT)
+        height = lambda s: int(s.split("height='")[1].split("'")[0])
+        self.assertGreaterEqual(height(svg), rows[-1] + 12)
+        self.assertGreater(height(draw(legend=entries * 3)), height(draw()))
 
     def test_bands_with_nothing_read_under_them_are_still_shown(self):
         svg = draw(events=[], bands=[(T0 + HOUR, T0 + HOUR + 10, '')])

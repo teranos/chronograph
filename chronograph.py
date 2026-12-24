@@ -18,8 +18,8 @@ SHADE, BRIGHTEST, SHORT = 0.13, 0.6, 0.1
 BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4']
 
 W, LEFT, RIGHT, TOP, PANEL, GAP, BOTTOM = 940, 160, 20, 52, 62, 26, 44
-# 「[Fable 5.2] The room a legend takes under the time labels, and how many steps a colour that runs from one to another is drawn in.」
-LEGEND, RUN = 26, 30
+# The room a row of the legend takes under the time labels, and how many steps a colour that runs from one to another is drawn in.
+LEGEND, RUN = 16, 30
 SCALES = (10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000)
 
 
@@ -114,7 +114,17 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
         placed.append((group, said, most, high, y))
         y += high + GAP
     bottom = y - GAP if placed else TOP
-    H = y + BOTTOM + (LEGEND if legend else 0)
+    # The legend's entries in rows: one that would pass the right edge starts the next row.
+    wide = lambda words: 6.4 * len(words)
+    room = lambda entry: 20 + wide(entry[1]) if len(entry) == 2 else wide(entry[1]) + 8 + wide(entry[2]) + 4 + 3 * RUN + 4 + wide(entry[3])
+    spots, x, row = [], LEFT, 0
+    for entry in legend:
+        if x > LEFT and x + room(entry) > W - RIGHT:
+            x, row = LEFT, row + 1
+        spots.append((entry, x, row))
+        x += room(entry) + 22
+    # It stands under the time labels, in the room every drawing has there; rows past that room add their own.
+    H = max(y + BOTTOM, bottom + 42 + LEGEND * row + 12) if legend else y + BOTTOM
     out = [f"<text x='{LEFT}' y='20' font-size='15' font-family='sans-serif' font-weight='bold' fill='{TEXT}'>{escape(title)}</text>"]
     if not bins:
         out.append(f"<text x='{LEFT}' y='36' font-size='12' font-family='sans-serif' fill='{DIM}'>each panel: {escape(unit)}, no bin has finished yet</text>")
@@ -156,14 +166,12 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
     for t, label in labels(t0, t1):
         out.append(f"<line x1='{X(t):.1f}' x2='{X(t):.1f}' y1='{bottom}' y2='{bottom + 5}' stroke='{DIM}'/>")
         out.append(f"<text x='{X(t):.1f}' y='{bottom + 18}' font-size='11' font-family='sans-serif' fill='{DIM}' text-anchor='middle'>{escape(label)}</text>")
-    x, y = LEFT, H - 10
-    say = lambda x, words: out.append(f"<text x='{x:.1f}' y='{y}' font-size='11' font-family='sans-serif' fill='{DIM}'>{escape(words)}</text>")
-    wide = lambda words: 6.2 * len(words)
-    for entry in legend:
+    for entry, x, row in spots:
+        y = bottom + 42 + LEGEND * row
+        say = lambda x, words: out.append(f"<text x='{x:.1f}' y='{y}' font-size='11' font-family='sans-serif' fill='{DIM}'>{escape(words)}</text>")
         if len(entry) == 2:
             out.append(f"<rect x='{x:.1f}' y='{y - 9}' width='14' height='9' fill='rgb({entry[0]})'/>")
             say(x + 20, entry[1])
-            x += 20 + wide(entry[1]) + 22
         else:
             (lo, hi), words, low, high = entry
             say(x, words)
@@ -174,9 +182,7 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
             for k in range(RUN):
                 ink = ','.join(str(round(a + (b - a) * k / (RUN - 1))) for a, b in zip(lo, hi))
                 out.append(f"<rect x='{x + 3 * k:.1f}' y='{y - 9}' width='3' height='9' fill='rgb({ink})'/>")
-            x += 3 * RUN + 4
-            say(x, high)
-            x += wide(high) + 22
+            say(x + 3 * RUN + 4, high)
     return f"<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 {W} {H}' width='{W}' height='{H}'>" + ''.join(out) + '</svg>'
 
 
