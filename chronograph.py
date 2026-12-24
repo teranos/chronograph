@@ -18,7 +18,7 @@ SHADE, BRIGHTEST, SHORT = 0.13, 0.6, 0.1
 BRIGHT = ['#4ade80', '#f87171', '#60a5fa', '#e879f9', '#facc15', '#2dd4bf', '#fb923c', '#d4d4d4']
 
 W, LEFT, RIGHT, TOP, PANEL, GAP, BOTTOM = 940, 160, 20, 52, 62, 26, 44
-# The room a legend takes under the time labels, and how many steps a colour that runs from one to another is drawn in.
+# 「[Fable 5.2] The room a legend takes under the time labels, and how many steps a colour that runs from one to another is drawn in.」
 LEGEND, RUN = 26, 30
 SCALES = (10, 20, 25, 50, 100, 150, 200, 250, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 10000)
 
@@ -106,7 +106,7 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
     tall = max(PANEL * 3, 18 * len(shared) + 10) if together else PANEL
     groups = [(g, None, top, tall) for g in ([shared] if together and shared else [[s] for s in shared])]
     groups += [([s], apart[s], highest([s]), PANEL) for s in names if s in apart]
-    # Bands with nothing under them are still shown: a restart is a restart on a machine nothing else was read of.
+    # 「[Fable 5.2] Bands with nothing under them are still shown: a restart is a restart on a machine nothing else was read of.」
     if not groups and bands and bins:
         groups = [([], None, None, PANEL * 3 if together else PANEL)]
     placed, y = [], TOP
