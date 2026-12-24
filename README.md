@@ -16,3 +16,5 @@ chronograph.panels(events, t0, t1, 3600, 'Writes per hour', 'writes per hour',
 ```
 
 `events` are `(time, series, value)`. The arguments are in `chronograph.chart`'s docstring.
+
+「[Fable 5.2] Where an SVG is not shown, such as a mail, `chronograph.png(svg, fonts)` paints the same drawing as a PNG with Pillow; `fonts` names the TrueType files it writes with.」
