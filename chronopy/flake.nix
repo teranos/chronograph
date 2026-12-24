@@ -2,16 +2,16 @@
   description = "chronopy: pyre with chronograph inside, so a node can draw a chart as a picture";
 
   inputs = {
-    # As otaripy's: q runs Debian 13 with glibc 2.41 and the tree carries no C
-    # library of its own, so everything here is built against this release's
-    # glibc 2.40. ci/glibc.sh reads every ELF in the tree against the box's.
+    # 「[Fable 5.2] As otaripy's: q runs Debian 13 with glibc 2.41 and the tree carries no C」
+    # 「[Fable 5.2] library of its own, so everything here is built against this release's」
+    # 「[Fable 5.2] glibc 2.40. ci/glibc.sh reads every ELF in the tree against the box's.」
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.11";
     flake-utils.url = "github:numtide/flake-utils";
     pyre-src = {
       url = "github:teranos/pyre/3a98abbb389b10e634b106c51574478892e8075a";
       flake = false;
     };
-    # The protocol pyre builds against: the ref pyre's own flake names.
+    # 「[Fable 5.2] The protocol pyre builds against: the ref pyre's own flake names.」
     qntx-src = {
       url = "github:teranos/QNTX/e82dfab1927de922060a182f7e5faf3b4b88614e";
       flake = false;
@@ -32,12 +32,12 @@
         pkgs = import nixpkgs { inherit system; };
         inherit (pkgs) lib;
 
-        # The version. Compiled in, reported by the running plugin, and the
-        # name the workflow's artifact is published under.
+        # 「[Fable 5.2] The version. Compiled in, reported by the running plugin, and the」
+        # 「[Fable 5.2] name the workflow's artifact is published under.」
         chronopyVersion = "0.1.0";
 
-        # chronograph as this repository holds it, and the fonts png() writes
-        # with beside it: a picture carries its own letters.
+        # 「[Fable 5.2] chronograph as this repository holds it, and the fonts png() writes」
+        # 「[Fable 5.2] with beside it: a picture carries its own letters.」
         chronographModule = pkgs.runCommand "chronograph-module-${chronopyVersion}" { } ''
           site=$out/${pkgs.python313.sitePackages}
           mkdir -p $site/chronograph_fonts
@@ -47,9 +47,9 @@
           done
         '';
 
-        # One tree with the interpreter's standard library, Pillow and
-        # chronograph, as otaripy's is one. python313 first, so bin/python3 is
-        # the interpreter's own and not a launcher naming a store path.
+        # 「[Fable 5.2] One tree with the interpreter's standard library, Pillow and」
+        # 「[Fable 5.2] chronograph, as otaripy's is one. python313 first, so bin/python3 is」
+        # 「[Fable 5.2] the interpreter's own and not a launcher naming a store path.」
         pythonEnv = pkgs.symlinkJoin {
           name = "chronopy-env";
           paths = [
@@ -91,7 +91,7 @@
           QNTX_PROTO_DIR = "${qntx-src}/plugin/grpc/protocol";
           PYO3_PYTHON = "${pythonEnv}/bin/python3";
 
-          # pyre's DIRE tests reach PyPI and the sandbox has no network.
+          # 「[Fable 5.2] pyre's DIRE tests reach PyPI and the sandbox has no network.」
           doCheck = false;
 
           postInstall = ''
@@ -117,8 +117,8 @@
           default = chronopy;
           inherit chronopy;
           python = pythonEnv;
-          # The handler and the check that it draws, for the workflow to run
-          # against the packaged tree on the target image.
+          # 「[Fable 5.2] The handler and the check that it draws, for the workflow to run」
+          # 「[Fable 5.2] against the packaged tree on the target image.」
           draws-files = pkgs.runCommand "chronopy-draws-files" { } ''
             mkdir -p $out
             cp ${./tests/draws.py} $out/draws.py
@@ -126,8 +126,8 @@
           '';
         };
 
-        # The handler's route, called as pyre calls it, draws a PNG with the
-        # interpreter the plugin is built on.
+        # 「[Fable 5.2] The handler's route, called as pyre calls it, draws a PNG with the」
+        # 「[Fable 5.2] interpreter the plugin is built on.」
         checks.draws = pkgs.runCommand "chronopy-draws" { } ''
           export PYTHONPATH=${pythonEnv}/${pkgs.python313.sitePackages}
           ${pythonEnv}/bin/python3 ${./tests/draws.py} ${./handlers/chart.py} | tee $out
