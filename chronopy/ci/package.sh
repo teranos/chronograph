@@ -103,8 +103,8 @@ while IFS= read -r so; do
     while IFS= read -r entry; do
         case "$entry" in '$ORIGIN'*) own="${own:+$own:}$entry" ;; esac
     done < <(patchelf --print-rpath "$so" | tr ':' '\n')
-    # Where the packed libraries are from where this module sits: an extension
-    # of the standard library and one of a package are not equally deep.
+    # 「[Fable 5.2] Where the packed libraries are from where this module sits: an extension」
+    # 「[Fable 5.2] of the standard library and one of a package are not equally deep.」
     packed=$(realpath --relative-to="$(dirname "$so")" "$OUT/lib")
     patchelf --set-rpath "${own:+$own:}"'$ORIGIN:$ORIGIN/'"$packed" "$so"
     ext=$((ext + 1))
