@@ -1,18 +1,18 @@
 name: chronopy
 
-# The chronopy plugin, built and packed for a node. QNTX installs a plugin
-# from a successful workflow run's artifact in the repository and branch its
-# record names (QNTX server/plugin_artifacts.go), so every successful run
-# uploads the archive and its .sha256 as one artifact named after the archive,
-# which is the name the node matches.
+# 「[Fable 5.2] The chronopy plugin, built and packed for a node. QNTX installs a plugin」
+# 「[Fable 5.2] from a successful workflow run's artifact in the repository and branch its」
+# 「[Fable 5.2] record names (QNTX server/plugin_artifacts.go), so every successful run」
+# 「[Fable 5.2] uploads the archive and its .sha256 as one artifact named after the archive,」
+# 「[Fable 5.2] which is the name the node matches.」
 #
-# The steps are otaripy's (teranos/otari-qntx .github/workflows/otaripy.yml at
-# 9615d21) with the names made chronopy's.
+# 「[Fable 5.2] The steps are otaripy's (teranos/otari-qntx .github/workflows/otaripy.yml at」
+# 「[Fable 5.2] 9615d21) with the names made chronopy's.」
 
 on:
   push:
-    # The branch a record's tree URL names is the branch whose successful runs
-    # the node installs from.
+    # 「[Fable 5.2] The branch a record's tree URL names is the branch whose successful runs」
+    # 「[Fable 5.2] the node installs from.」
     branches:
       - main
       - the-weekly-mail-is-drawn-with-it
@@ -26,8 +26,8 @@ permissions:
   contents: read
 
 env:
-  # Debian 13 (trixie), what q runs. Pinned by digest so the check that the
-  # tree runs there cannot drift.
+  # 「[Fable 5.2] Debian 13 (trixie), what q runs. Pinned by digest so the check that the」
+  # 「[Fable 5.2] tree runs there cannot drift.」
   VERIFY_IMAGE: debian@sha256:020c0d20b9880058cbe785a9db107156c3c75c2ac944a6aa7ab59f2add76a7bd
 
 jobs:
@@ -50,8 +50,8 @@ jobs:
       - name: Build plugin
         run: nix build .#chronopy --show-trace -L
 
-      # Asked of the built derivation, so it is the version in the artifact
-      # and not a second copy of it.
+      # 「[Fable 5.2] Asked of the built derivation, so it is the version in the artifact」
+      # 「[Fable 5.2] and not a second copy of it.」
       - name: Resolve version
         id: version
         run: |
@@ -79,8 +79,8 @@ jobs:
       - name: Verify the archive is one the node can take
         run: ci/size.sh "${{ steps.package.outputs.artifact }}" release 150000000
 
-      # An interpreter or a library path under /nix/store is one the box
-      # lacks: a launcher that execs one dies with 255 and says nothing.
+      # 「[Fable 5.2] An interpreter or a library path under /nix/store is one the box」
+      # 「[Fable 5.2] lacks: a launcher that execs one dies with 255 and says nothing.」
       - name: Verify no store paths remain
         run: |
           failed=0
