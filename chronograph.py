@@ -63,12 +63,13 @@ def every(hours, fmt):
     return labels
 
 
-def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colours=None, order=()):
+def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colours=None, order=(), together=False):
     """One panel a series, all on one scale, as an SVG string.
 
     events: (time, series, value), times in seconds since the epoch; a bin sums its values.
     bands: (from, to, label), shaded across every panel.
     marks: {series: (time, label)}, a dashed line in that series' panel.
+    together: every series in one panel, so they are seen against each other.
     Bins follow the local clock: a day's bin starts at local midnight.
     The bin still running at t1 is left out.
     """
@@ -87,8 +88,10 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
         if s not in colours:
             colours[s] = next(spare, TEXT)
     top = nice(max([max(c.values(), default=0) for c in data.values()] + [1]))
-    H = TOP + len(names) * (PANEL + GAP) + BOTTOM
-    bottom = TOP + len(names) * (PANEL + GAP) - GAP if names else TOP
+    groups = [names] if together and names else [[s] for s in names]
+    tall = max(PANEL * 3, 18 * len(names) + 10) if together else PANEL
+    H = TOP + len(groups) * (tall + GAP) + BOTTOM
+    bottom = TOP + len(groups) * (tall + GAP) - GAP if groups else TOP
     out = [f"<text x='{LEFT}' y='20' font-size='15' font-family='sans-serif' font-weight='bold' fill='{TEXT}'>{escape(title)}</text>"]
     if not bins:
         out.append(f"<text x='{LEFT}' y='36' font-size='12' font-family='sans-serif' fill='{DIM}'>each panel: {escape(unit)}, no bin has finished yet</text>")
@@ -102,20 +105,22 @@ def chart(events, t0, t1, size, title, unit, labels, bands=(), marks=None, colou
             half = 3.2 * len(label)
             x = min(max((X(a) + X(b)) / 2, LEFT + half), W - RIGHT - half)
             out.append(f"<text x='{x:.1f}' y='{bottom + 32}' font-size='11' font-family='sans-serif' fill='{BANDTEXT}' text-anchor='middle'>{escape(label)}</text>")
-    for k, s in enumerate(names):
-        y0 = TOP + k * (PANEL + GAP)
-        Y = lambda v: y0 + PANEL * (1 - v / top)
-        out.append(f"<text x='8' y='{y0 + PANEL / 2 + 5:.1f}' font-size='14' font-family='sans-serif' font-weight='bold' fill='{colours[s]}'>{escape(s)}</text>")
+    for k, group in enumerate(groups):
+        y0 = TOP + k * (tall + GAP)
+        Y = lambda v: y0 + tall * (1 - v / top)
+        for n, s in enumerate(group):
+            out.append(f'''<text x='8' y='{y0 + (tall / 2 + 5 if len(group) == 1 else 16 + 18 * n):.1f}' font-size='14' font-family='sans-serif' font-weight='bold' fill='{colours[s]}'>{escape(s)}</text>''')
         for v in (0, top):
-            out.append(f"<line x1='{LEFT}' x2='{W - RIGHT}' y1='{Y(v):.1f}' y2='{Y(v):.1f}' stroke='{GRID}'/>")
-            out.append(f"<text x='{LEFT - 6}' y='{Y(v) + 4:.1f}' font-size='11' font-family='monospace' fill='{DIM}' text-anchor='end'>{v}</text>")
-        c = data[s]
-        pts = ' '.join(f'{X((a + b) / 2):.1f},{Y(c.get(j, 0)):.1f}' for j, (a, b) in enumerate(zip(bins, ends)))
-        out.append(f"<polyline fill='none' stroke='{colours[s]}' stroke-width='2.2' points='{pts}'/>")
-        if s in marks and t0 <= marks[s][0] <= t1:
-            x = X(marks[s][0])
-            out.append(f"<line x1='{x:.1f}' x2='{x:.1f}' y1='{y0}' y2='{y0 + PANEL}' stroke='{TEXT}' stroke-dasharray='4 3'/>")
-            out.append(f"<text x='{x - 4:.1f}' y='{y0 + 12}' font-size='11' font-family='sans-serif' fill='{TEXT}' text-anchor='end'>{escape(marks[s][1])}</text>")
+            out.append(f'''<line x1='{LEFT}' x2='{W - RIGHT}' y1='{Y(v):.1f}' y2='{Y(v):.1f}' stroke='{GRID}'/>''')
+            out.append(f'''<text x='{LEFT - 6}' y='{Y(v) + 4:.1f}' font-size='11' font-family='monospace' fill='{DIM}' text-anchor='end'>{v}</text>''')
+        for n, s in enumerate(group):
+            c = data[s]
+            pts = ' '.join(f'{X((a + b) / 2):.1f},{Y(c.get(j, 0)):.1f}' for j, (a, b) in enumerate(zip(bins, ends)))
+            out.append(f'''<polyline fill='none' stroke='{colours[s]}' stroke-width='2.2' points='{pts}'/>''')
+            if s in marks and t0 <= marks[s][0] <= t1:
+                x, ink = X(marks[s][0]), TEXT if len(group) == 1 else colours[s]
+                out.append(f'''<line x1='{x:.1f}' x2='{x:.1f}' y1='{y0}' y2='{y0 + tall}' stroke='{ink}' stroke-dasharray='4 3'/>''')
+                out.append(f'''<text x='{x - 4:.1f}' y='{y0 + 12 + 13 * n}' font-size='11' font-family='sans-serif' fill='{ink}' text-anchor='end'>{escape(marks[s][1])}</text>''')
     for t, label in labels(t0, t1):
         out.append(f"<line x1='{X(t):.1f}' x2='{X(t):.1f}' y1='{bottom}' y2='{bottom + 5}' stroke='{DIM}'/>")
         out.append(f"<text x='{X(t):.1f}' y='{bottom + 18}' font-size='11' font-family='sans-serif' fill='{DIM}' text-anchor='middle'>{escape(label)}</text>")

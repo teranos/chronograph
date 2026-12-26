@@ -54,6 +54,20 @@ class Chart(unittest.TestCase):
         labels = chronograph.every(2, '%H:%M')(T0 + 1800, T0 + 5 * HOUR)
         self.assertEqual([l for _, l in labels], ['02:00', '04:00'])
 
+    def test_together_is_one_panel_with_every_series(self):
+        svg = draw(together=True)
+        self.assertEqual(svg.count('<polyline'), 2)
+        self.assertEqual(svg.count('stroke-dasharray'), 0)
+        apart = draw()
+        self.assertEqual(svg.count(chronograph.GRID), apart.count(chronograph.GRID) // 2)
+
+    def test_together_marks_each_series_in_its_colour(self):
+        svg = draw(together=True, marks={'a': (T0 + 2 * HOUR, 'a changed'), 'b': (T0 + 3 * HOUR, 'b changed')},
+                   colours={'a': '#111111', 'b': '#222222'})
+        self.assertIn('a changed', svg)
+        self.assertIn('b changed', svg)
+        self.assertEqual(svg.count('stroke-dasharray'), 2)
+
     def test_text_is_escaped(self):
         svg = draw(title='R&D <now>', bands=[(T0 + HOUR, T0 + 2 * HOUR, 'Q & K')], marks={'a': (T0 + HOUR, '<from>')})
         minidom.parseString(svg)
